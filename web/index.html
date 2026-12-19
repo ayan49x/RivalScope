@@ -1,1 +1,363 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CI Agent</title><link rel="stylesheet" href="/static/styles.css"></head><body><main><header><div><p class="eyebrow">COMPETITIVE INTELLIGENCE</p><h1>Signal room</h1></div><span id="bank-status" class="badge">Checking Hindsight…</span></header><section class="controls"><label>Competitor<select id="competitor"></select></label><button id="replay">Replay Month 1 → 6</button><span id="status"></span></section><section class="split"><article><h2>Weekly Check Only <small>7-day</small></h2><div id="weekly"></div></article><article class="memory"><h2>Hindsight Cumulative Memory <small>6 months</small></h2><div id="memory"></div></article></section><aside><h2>Evidence drawer</h2><div class="filters"><select id="type"><option value="">All signal types</option><option>hiring_signal</option><option>messaging_shift</option><option>feature_launch</option><option>pricing_change</option></select><button id="load-evidence">Refresh evidence</button></div><div id="evidence"></div><form id="reflect-form"><input id="query" placeholder="Ask Hindsight to reflect…" required><button>Reflect</button></form><pre id="reflection"></pre></aside></main><script src="/static/app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Signal Room — Competitive Intelligence Agent powered by Hindsight long-term memory. Compare 7-day baselines against 6-month cumulative memory.">
+  <meta name="theme-color" content="#06090f">
+  <title>Signal Room — Competitive Intelligence Agent</title>
+  <link rel="stylesheet" href="static/styles.css">
+</head>
+<body>
+  <!-- Subtle interactive background canvas (pointer-reactive mesh/grid, honors prefers-reduced-motion) -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-glow ambient-glow-a" aria-hidden="true"></div>
+  <div class="ambient-glow ambient-glow-b" aria-hidden="true"></div>
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Sticky Top Bar -->
+    <header class="topbar" id="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect x="2" y="2" width="32" height="32" rx="10" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4"/>
+            <circle cx="18" cy="18" r="10.5" stroke="currentColor" stroke-opacity="0.28" stroke-dasharray="3 3" stroke-width="1.2"/>
+            <circle cx="18" cy="18" r="5.5" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="18" cy="18" r="2.2" fill="currentColor"/>
+            <path d="M18 18L26.5 11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="26.5" cy="11.5" r="2" fill="#818cf8"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <p class="eyebrow">CI AGENT <span class="sep">/</span> HACKWITHHYDERABAD 4.0 <span class="sep">/</span> LIVE DEMO</p>
+          <h1>Signal Room</h1>
+          <p class="sub">Competitive moves, connected across time.</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="status-cluster">
+          <span id="bank-status" class="badge badge-checking" role="status" aria-live="polite">Hindsight: checking</span>
+          <span id="header-bank-chip" class="bank-chip hidden" title="Active Hindsight memory bank">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><ellipse cx="8" cy="4" rx="5.5" ry="2.2" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 4v4c0 1.2 2.46 2.2 5.5 2.2s5.5-1 5.5-2.2V4M2.5 8v4c0 1.2 2.46 2.2 5.5 2.2s5.5-1 5.5-2.2V8" stroke="currentColor" stroke-width="1.3"/></svg>
+            <code id="header-bank-id">—</code>
+          </span>
+        </div>
+
+        <button type="button" id="demo-toggle" class="btn btn-ghost" aria-expanded="false" aria-controls="demo-strip">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5l1.8 3.9 4.2.5-3.1 2.9.8 4.2L8 10.9 4.3 13l.8-4.2L2 5.9l4.2-.5L8 1.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+          <span>Judge Demo Mode</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Friendly Error Banner -->
+      <div id="error" class="error hidden" role="alert"></div>
+
+      <!-- Judge Demo Mode Guided Tour Strip -->
+      <section id="demo-strip" class="demo-strip hidden" aria-label="Judge Demo Guided Tour">
+        <div class="demo-strip-head">
+          <div class="demo-strip-title">
+            <span class="demo-pill">GUIDED TOUR</span>
+            <p>Walk through why long-term Hindsight memory beats a 7-day baseline in 4 beats.</p>
+          </div>
+          <div class="demo-strip-actions">
+            <button type="button" id="demo-autorun" class="btn btn-accent-soft btn-sm">▶ Auto-Run Tour</button>
+            <button type="button" id="demo-next" class="btn btn-ghost btn-sm">Next Beat →</button>
+            <button type="button" id="demo-close" class="btn btn-icon" aria-label="Close Judge Demo Mode">✕</button>
+          </div>
+        </div>
+        <div class="demo-steps" id="demo-steps">
+          <button type="button" class="demo-step" data-step="0">
+            <span class="step-num">01</span>
+            <span class="step-body"><strong>7-Day Blind Spot</strong><small>See what a stateless baseline misses</small></span>
+          </button>
+          <button type="button" class="demo-step" data-step="1">
+            <span class="step-num">02</span>
+            <span class="step-body"><strong>Replay Month 1 → 6</strong><small>Stream 6 months into Hindsight memory</small></span>
+          </button>
+          <button type="button" class="demo-step" data-step="2">
+            <span class="step-num">03</span>
+            <span class="step-body"><strong>Memory Delta & Graphs</strong><small>Inspect recovered signals & trajectories</small></span>
+          </button>
+          <button type="button" class="demo-step" data-step="3">
+            <span class="step-num">04</span>
+            <span class="step-body"><strong>Live Reflect Query</strong><small>Ask a cross-month causal question</small></span>
+          </button>
+        </div>
+        <div class="demo-progress-track" aria-hidden="true">
+          <div class="demo-progress-fill" id="demo-progress-fill"></div>
+        </div>
+      </section>
+
+      <!-- Control Toolbar -->
+      <section class="toolbar glass-card" aria-label="Workspace controls">
+        <div class="toolbar-group">
+          <label class="field-label" for="competitor">
+            <span class="label-text">Competitor</span>
+            <div class="select-wrap">
+              <select id="competitor" aria-label="Select competitor"></select>
+              <svg class="select-caret" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </label>
+
+          <button type="button" id="replay" class="btn btn-primary">
+            <span class="btn-shine" aria-hidden="true"></span>
+            <span class="replay-icon" aria-hidden="true">▶</span>
+            <span>Replay Month 1 → 6</span>
+          </button>
+        </div>
+
+        <div class="toolbar-right">
+          <div id="replay-progress" class="replay-progress hidden" aria-hidden="true">
+            <span class="replay-month-label" id="replay-month-label">Month 1/6</span>
+            <div class="replay-track"><div class="replay-fill" id="replay-fill"></div></div>
+          </div>
+          <span id="status" class="status-pill" aria-live="polite">Initializing signal stream…</span>
+        </div>
+      </section>
+
+      <!-- KPI Metrics Strip -->
+      <section class="kpi-grid" aria-label="Key memory metrics">
+        <article class="kpi-card glass-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Memory Horizon</span>
+            <span class="kpi-chip kpi-teal">25.7×</span>
+          </div>
+          <div class="kpi-value" id="kpi-horizon">7d → 180d</div>
+          <p class="kpi-sub">Cumulative context vs. baseline</p>
+        </article>
+
+        <article class="kpi-card glass-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Signals Retained</span>
+            <span class="kpi-chip kpi-indigo" id="kpi-signals-chip">6 mo</span>
+          </div>
+          <div class="kpi-value" id="kpi-signals">—</div>
+          <p class="kpi-sub" id="kpi-signals-sub">Timestamped events in memory bank</p>
+        </article>
+
+        <article class="kpi-card glass-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Blind Spots Caught</span>
+            <span class="kpi-chip kpi-coral" id="kpi-blindspots-chip">Recovered</span>
+          </div>
+          <div class="kpi-value kpi-value-coral" id="kpi-blindspots">—</div>
+          <p class="kpi-sub" id="kpi-blindspots-sub">Signals missed by 7-day snapshot</p>
+        </article>
+
+        <article class="kpi-card glass-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Grounded Citations</span>
+            <span class="kpi-chip kpi-amber" id="kpi-citations-chip">Verified</span>
+          </div>
+          <div class="kpi-value kpi-value-teal" id="kpi-citations">—</div>
+          <p class="kpi-sub" id="kpi-delta-sub">Evidence-linked trajectory facts</p>
+        </article>
+      </section>
+
+      <!-- Interactive Pipeline Visualizer -->
+      <section class="pipeline-section glass-card" id="pipeline-section" aria-label="Hindsight pipeline visualizer">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow">LIVE EXECUTION TRACE</p>
+            <h2>Hindsight Memory Pipeline</h2>
+          </div>
+          <div class="pipeline-meta">
+            <span class="meta-pill" id="pipeline-bank">Bank: —</span>
+            <span class="meta-pill meta-pill-teal" id="pipeline-latency">Latency: —</span>
+          </div>
+        </div>
+        <div class="pipeline" id="pipeline" role="list" aria-label="Pipeline stages"></div>
+        <div class="pipeline-detail" id="pipeline-detail">
+          <span class="detail-dot" aria-hidden="true"></span>
+          <span id="pipeline-detail-text">Click any stage above to inspect its role in turning raw competitive signals into grounded long-term memory.</span>
+        </div>
+      </section>
+
+      <!-- Interactive Charts Grid -->
+      <section class="charts" id="charts-section" aria-label="Interactive signal analytics">
+        <article class="glass-card chart-card">
+          <div class="section-head">
+            <div>
+              <p class="section-eyebrow">TEMPORAL DISTRIBUTION</p>
+              <h2>Six-month signal timeline</h2>
+            </div>
+            <div class="chart-controls">
+              <div class="segmented" role="group" aria-label="Chart mode">
+                <button type="button" class="seg-btn active" data-chart-mode="bar">Bars</button>
+                <button type="button" class="seg-btn" data-chart-mode="line">Trend</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="legend-row" id="timeline-legend" role="group" aria-label="Toggle signal types"></div>
+
+          <div class="canvas-stage" id="timeline-stage">
+            <canvas id="timeline" height="230" aria-label="Six-month signal timeline chart"></canvas>
+            <div id="timeline-tooltip" class="chart-tooltip hidden" role="tooltip"></div>
+          </div>
+
+          <div class="scrubber-bar">
+            <div class="scrubber-head">
+              <span class="scrubber-label">Month scrubber: <strong id="scrub-readout">All 6 months</strong></span>
+              <button type="button" id="scrub-reset" class="btn-link hidden">Show all</button>
+            </div>
+            <div class="scrubber-row">
+              <input type="range" id="month-scrubber" min="0" max="6" value="6" step="1" aria-label="Filter timeline through month">
+              <div class="month-pills" id="month-pills"></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="glass-card chart-card compare-chart-card">
+          <div class="section-head">
+            <div>
+              <p class="section-eyebrow">MEMORY ADVANTAGE</p>
+              <h2>Before vs. after Hindsight</h2>
+            </div>
+            <span class="delta-badge" id="compare-delta-badge">Δ —</span>
+          </div>
+
+          <div id="compare-donut-wrap" class="coverage-visual"></div>
+          <div id="compare-bars" class="compare-bars"></div>
+        </article>
+      </section>
+
+      <!-- Side-by-Side Comparison Showcase -->
+      <section class="split-wrap" id="comparison-section" aria-label="Baseline vs Hindsight comparison">
+        <div class="split">
+          <article class="glass-card compare-panel weekly" id="panel-weekly">
+            <div class="panel-accent-bar bar-coral" aria-hidden="true"></div>
+            <div class="panel-head">
+              <div>
+                <p class="panel-eyebrow eyebrow-coral">NORMAL AGENT / STATELESS</p>
+                <h2>Without Hindsight <small>7-day snapshot</small></h2>
+              </div>
+              <span class="window-badge window-coral" id="weekly-window-badge">7d window</span>
+            </div>
+            <div id="weekly" class="panel-body"></div>
+          </article>
+
+          <div class="vs-divider" aria-hidden="true">
+            <span>VS</span>
+          </div>
+
+          <article class="glass-card compare-panel memory" id="panel-memory">
+            <div class="panel-accent-bar bar-teal" aria-hidden="true"></div>
+            <div class="panel-head">
+              <div>
+                <p class="panel-eyebrow eyebrow-teal">HINDSIGHT AGENT / LONG-TERM</p>
+                <h2>With Hindsight <small>6-month cumulative memory</small></h2>
+              </div>
+              <span class="window-badge window-teal" id="memory-window-badge">180d memory</span>
+            </div>
+            <div id="memory" class="panel-body"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Evidence Drawer & Reflect Console -->
+      <aside class="console-section" id="console-section" aria-label="Evidence drawer and Reflect console">
+        <div class="console-grid">
+          <!-- Evidence Drawer -->
+          <div class="glass-card evidence-card">
+            <div class="aside-head">
+              <div>
+                <p class="section-eyebrow">GROUNDED SOURCE LOG</p>
+                <h2>Evidence drawer <span class="count-pill" id="evidence-count">0</span></h2>
+              </div>
+              <div class="evidence-tools">
+                <span class="bank-mini" id="evidence-bank">—</span>
+              </div>
+            </div>
+
+            <div class="filter-bar">
+              <div class="search-wrap">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                <input type="search" id="evidence-search" placeholder="Filter summaries, dates, sources…" aria-label="Search evidence feed">
+              </div>
+              <div class="select-wrap select-compact">
+                <select id="type" aria-label="Filter by signal type">
+                  <option value="">All signal types</option>
+                  <option value="hiring_signal">hiring_signal</option>
+                  <option value="messaging_shift">messaging_shift</option>
+                  <option value="feature_launch">feature_launch</option>
+                  <option value="pricing_change">pricing_change</option>
+                </select>
+                <svg class="select-caret" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+            </div>
+
+            <div class="chip-row" id="type-chips" role="tablist" aria-label="Quick signal type filters">
+              <button type="button" class="filter-chip active" data-type="">All</button>
+              <button type="button" class="filter-chip chip-hiring" data-type="hiring_signal">Hiring</button>
+              <button type="button" class="filter-chip chip-messaging" data-type="messaging_shift">Messaging</button>
+              <button type="button" class="filter-chip chip-feature" data-type="feature_launch">Feature</button>
+              <button type="button" class="filter-chip chip-pricing" data-type="pricing_change">Pricing</button>
+            </div>
+
+            <div id="month-filter-banner" class="month-filter-banner hidden">
+              <span id="month-filter-text"></span>
+              <button type="button" id="month-filter-clear" class="btn-link">Clear filter</button>
+            </div>
+
+            <div id="evidence" class="evidence-feed" aria-live="polite"></div>
+          </div>
+
+          <!-- Reflect Console -->
+          <div class="glass-card reflect-card">
+            <div class="aside-head">
+              <div>
+                <p class="section-eyebrow">CROSS-MONTH SYNTHESIS</p>
+                <h2>Reflect console</h2>
+              </div>
+              <span class="bank-mini bank-mini-teal" id="reflect-bank">bank: —</span>
+            </div>
+
+            <p class="reflect-intro">Query the competitor’s Hindsight memory bank across all 6 months of timestamped signals to uncover hidden sequences and counter-moves.</p>
+
+            <div class="prompt-chips" id="prompt-chips" aria-label="Suggested Reflect prompts">
+              <button type="button" class="prompt-chip" data-prompt="What leading indicators preceded the latest pricing change?">Leading indicators → pricing?</button>
+              <button type="button" class="prompt-chip" data-prompt="Connect hiring signals to messaging shifts and product launches.">Hiring → launch arc</button>
+              <button type="button" class="prompt-chip" data-prompt="What strategic trajectory did the 7-day baseline completely miss?">What 7d baseline missed?</button>
+            </div>
+
+            <form id="reflect-form" class="reflect-form">
+              <label class="sr-only" for="query">Ask a custom Reflect question</label>
+              <input id="query" type="text" placeholder="Ask a custom Reflect question…" autocomplete="off" required>
+              <button type="submit" id="reflect-submit" class="btn btn-primary">
+                <span class="reflect-spinner hidden" aria-hidden="true"></span>
+                <span>Reflect</span>
+              </button>
+            </form>
+
+            <div id="reflection-error" class="inline-error hidden" role="alert"></div>
+            <div id="reflection-view" class="reflection-view">
+              <div class="reflection-empty">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a7 7 0 0 0-4 12.74V18a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.5 22h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <p>Run a Reflect query to synthesize multi-month evidence from the active Hindsight bank.</p>
+              </div>
+            </div>
+
+            <details class="raw-json-wrap" id="raw-json-details">
+              <summary>Raw API JSON payload</summary>
+              <pre id="reflection" class="raw-json">// Awaiting Reflect response…</pre>
+            </details>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="app-footer">
+      <span>Signal Room · Static zero-build UI served by FastAPI</span>
+      <span class="footer-sep">•</span>
+      <span>Powered by Hindsight long-term memory · Reverse-proxy safe relative paths</span>
+    </footer>
+  </div>
+
+  <script src="static/app.js"></script>
+</body>
+</html>
