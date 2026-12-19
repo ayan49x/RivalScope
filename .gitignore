@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 *$py.class
+.python-version
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -16,6 +17,12 @@ ENV/
 build/
 dist/
 pip-wheel-metadata/
+*.whl
+
+# Type-checking and notebook state
+.dmypy.json
+dmypy.json
+.ipynb_checkpoints/
 
 # Local configuration and secrets
 .env
@@ -31,6 +38,7 @@ htmlcov/
 # Frontend tooling (if used locally)
 node_modules/
 .vite/
+*.tsbuildinfo
 
 # Local runtime output
 *.log
@@ -41,6 +49,7 @@ temp/
 
 # Keep repository data files, including CSV datasets
 !data/
+!data/**/
 !data/**/*.csv
 !data/**/*.json
 
