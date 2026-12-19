@@ -30,3 +30,33 @@ class ReflectResponse(BaseModel):
     reflection: str
     signal_count: int = Field(ge=0)
 
+class StageTraceItem(BaseModel):
+    step: str
+    status: str
+    duration_ms: int = Field(ge=0)
+    bank_id: str | None = None
+
+class MonthlySeriesItem(BaseModel):
+    month: str
+    year: int
+    month_number: int
+    counts: dict[str, int]
+
+class ComparisonMetrics(BaseModel):
+    context_window_days: dict[str, int]
+    signals_analyzed: int
+    blind_spots_count: int
+    grounded_citations_count: int
+    improvement_delta: str
+
+class ReplayFixtureResponse(BaseModel):
+    status: str
+    month_limit: int = Field(ge=1, le=6)
+    replayed: int = Field(ge=0)
+    stage_trace: list[StageTraceItem]
+    monthly_series: list[MonthlySeriesItem]
+    comparison_metrics: ComparisonMetrics
+
+# Backward-compatible name for callers using the earlier telemetry model.
+StageTrace = StageTraceItem
+
