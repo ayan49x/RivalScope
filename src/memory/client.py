@@ -11,6 +11,23 @@ except ImportError:
 class HindsightError(RuntimeError):
     """Raised when Hindsight cannot complete a memory operation."""
 
+def normalize_recall(payload: Any) -> dict[str, Any]:
+    """Return a stable ``{'memories': list}`` shape for SDK and REST responses."""
+    if isinstance(payload, list):
+        return {"memories": payload}
+    if not isinstance(payload, dict):
+        return {"memories": []}
+    for key in ("memories", "results", "items"):
+        value = payload.get(key)
+        if isinstance(value, list):
+            return {**payload, "memories": value}
+    data = payload.get("data")
+    if isinstance(data, list):
+        return {**payload, "memories": data}
+    if isinstance(data, dict):
+        return normalize_recall(data) | {k: v for k, v in payload.items() if k != "data"}
+    return {**payload, "memories": []}
+
 class HindsightClient:
     def __init__(self, settings: Settings | None = None, transport: httpx.BaseTransport | None = None) -> None:
         self.settings = settings or get_settings()
@@ -18,7 +35,7 @@ class HindsightClient:
         self._local: dict[str, list[dict[str, Any]]] = {}
         self._sdk = None if self.settings.hindsight_dry_run or _SdkHindsight is None else _SdkHindsight(base_url=self.settings.hindsight_base_url, api_key=self.settings.hindsight_api_key)
 
-    def _request(self, method: str, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def _request(self, method: str, path: str, payload: dict[str, Any]) -> Any:
         headers = {"Authorization": f"Bearer {self.settings.hindsight_api_key}"} if self.settings.hindsight_api_key else {}
         try:
             with httpx.Client(base_url=self.settings.hindsight_base_url, headers=headers, transport=self._transport, timeout=20) as client:
@@ -45,8 +62,8 @@ class HindsightClient:
             memories = self._local.get(bank_id, [])
             return {"memories": memories[-limit:], "dry_run": True}
         if self._sdk is not None:
-            return self._sdk.recall(bank_id=bank_id, query=query, limit=limit)
-        return self._request("POST", f"/v1/default/banks/{bank_id}/memories/recall", {"query": query, "limit": limit})
+            return normalize_recall(self._sdk.recall(bank_id=bank_id, query=query, limit=limit))
+        return normalize_recall(self._request("POST", f"/v1/default/banks/{bank_id}/memories/recall", {"query": query, "limit": limit}))
 
     def reflect(self, bank_id: str, query: str) -> dict[str, Any]:
         if self.settings.hindsight_dry_run:
