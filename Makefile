@@ -1,8 +1,8 @@
 run-api:
-	uvicorn src.main:app --reload
+	uvicorn src.api.main:app --reload
 
 replay:
-	python replay.py
+	python -m src.cli.demo_replay
 
 test:
 	pytest
