@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -7,11 +8,15 @@ from src.agent.baseline import baseline_brief
 from src.agent.ci_agent import memory_brief
 from src.ingestion.loader import ingest_months, load_fixture
 from src.memory.analyzer import reflect_trajectory
-from src.memory.client import HindsightClient
+from src.memory.client import HindsightClient, HindsightError
 from src.schemas import CompetitorSignal
 
 app = FastAPI(title="Competitive Intelligence Agent API", version="0.1.0")
 WEB = Path(__file__).resolve().parents[2] / "web"
+
+@app.exception_handler(HindsightError)
+async def hindsight_error_handler(_request: Request, exc: HindsightError) -> JSONResponse:
+    return JSONResponse(status_code=502, content={"error": "hindsight_unavailable", "detail": str(exc)})
 
 class ReplayRequest(BaseModel):
     month_limit: int = Field(default=6, ge=1, le=6)
