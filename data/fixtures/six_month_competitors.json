@@ -1,0 +1,29 @@
+{
+  "window": {"start": "2026-06-19", "end": "2026-12-19"},
+  "events": [
+    {"competitor":"Acme Analytics","signal_type":"hiring_signal","occurred_on":"2026-06-24","summary":"Opened two enterprise account executive roles."},
+    {"competitor":"Acme Analytics","signal_type":"hiring_signal","occurred_on":"2026-07-08","summary":"Hired a VP of enterprise sales."},
+    {"competitor":"Acme Analytics","signal_type":"messaging_shift","occurred_on":"2026-07-22","summary":"Homepage began emphasizing enterprise governance."},
+    {"competitor":"Acme Analytics","signal_type":"feature_launch","occurred_on":"2026-08-05","summary":"Launched SSO and audit-log controls."},
+    {"competitor":"Acme Analytics","signal_type":"pricing_change","occurred_on":"2026-09-02","summary":"Introduced a higher-priced enterprise tier."},
+    {"competitor":"Acme Analytics","signal_type":"messaging_shift","occurred_on":"2026-10-14","summary":"Case studies shifted toward regulated industries."},
+    {"competitor":"Acme Analytics","signal_type":"feature_launch","occurred_on":"2026-11-19","summary":"Added regional data residency."},
+    {"competitor":"Acme Analytics","signal_type":"pricing_change","occurred_on":"2026-12-14","summary":"Raised enterprise minimum contract value."},
+    {"competitor":"Beacon CRM","signal_type":"hiring_signal","occurred_on":"2026-06-27","summary":"Posted openings for a product marketing team."},
+    {"competitor":"Beacon CRM","signal_type":"hiring_signal","occurred_on":"2026-07-11","summary":"Added three customer-success roles in Europe."},
+    {"competitor":"Beacon CRM","signal_type":"messaging_shift","occurred_on":"2026-07-29","summary":"Positioning changed from CRM to revenue workspace."},
+    {"competitor":"Beacon CRM","signal_type":"feature_launch","occurred_on":"2026-08-12","summary":"Released AI-assisted pipeline summaries."},
+    {"competitor":"Beacon CRM","signal_type":"pricing_change","occurred_on":"2026-09-09","summary":"Bundled AI features into a new Pro plan."},
+    {"competitor":"Beacon CRM","signal_type":"messaging_shift","occurred_on":"2026-10-21","summary":"Sales pages highlighted faster time to value."},
+    {"competitor":"Beacon CRM","signal_type":"feature_launch","occurred_on":"2026-11-26","summary":"Launched automated renewal-risk scoring."},
+    {"competitor":"Beacon CRM","signal_type":"pricing_change","occurred_on":"2026-12-16","summary":"Moved advanced forecasting behind an add-on."},
+    {"competitor":"Northstar Labs","signal_type":"hiring_signal","occurred_on":"2026-06-30","summary":"Started recruiting a developer-relations lead."},
+    {"competitor":"Northstar Labs","signal_type":"hiring_signal","occurred_on":"2026-07-15","summary":"Opened five platform-engineering roles."},
+    {"competitor":"Northstar Labs","signal_type":"messaging_shift","occurred_on":"2026-08-01","summary":"Announced a platform-first product narrative."},
+    {"competitor":"Northstar Labs","signal_type":"feature_launch","occurred_on":"2026-08-19","summary":"Released a public integrations marketplace."},
+    {"competitor":"Northstar Labs","signal_type":"pricing_change","occurred_on":"2026-09-16","summary":"Added usage-based pricing for API calls."},
+    {"competitor":"Northstar Labs","signal_type":"messaging_shift","occurred_on":"2026-10-28","summary":"Campaigns focused on extensibility and ecosystem reach."},
+    {"competitor":"Northstar Labs","signal_type":"feature_launch","occurred_on":"2026-11-30","summary":"Added managed webhooks and event replay."},
+    {"competitor":"Northstar Labs","signal_type":"pricing_change","occurred_on":"2026-12-18","summary":"Reduced free-tier limits and expanded team pricing."}
+  ]
+}

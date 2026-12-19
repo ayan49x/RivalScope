@@ -1,0 +1,2 @@
+const status=document.querySelector('#status'),list=document.querySelector('#signals');
+fetch('/compare',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).then(r=>r.json()).then(data=>{status.textContent=data.summary;list.innerHTML=data.signals.map(s=>`<article><strong>${s.competitor}</strong><time>${s.occurred_on}</time><span>${s.signal_type}</span><p>${s.summary}</p></article>`).join('')}).catch(()=>{status.textContent='API unavailable. Start it with: make run-api'});
